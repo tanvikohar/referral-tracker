@@ -81,6 +81,9 @@ jobs:
       - name: Build and start the stack
         run: docker compose up --build --detach --wait
 
+      - name: Load the made-up data
+        run: docker compose exec -T api node dist/seed.js
+
       - name: Smoke test the running API
         run: ./scripts/smoke-test.sh http://localhost:3000
 

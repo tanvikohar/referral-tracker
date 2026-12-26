@@ -1,4 +1,4 @@
-import { Pool, PoolConfig, types } from "pg";
+import { Pool, PoolClient, PoolConfig, types } from "pg";
 import type { DatabaseSsl } from "./config";
 
 /**
@@ -13,6 +13,34 @@ import type { DatabaseSsl } from "./config";
  * is global to pg, so it covers every pool in the process.
  */
 types.setTypeParser(types.builtins.DATE, (value) => value);
+
+/**
+ * Runs `fn` inside BEGIN ... COMMIT on a single connection.
+ * Every query in a transaction must use the same client: pool.query() could
+ * hand each query a different connection, and the transaction would be lost.
+ * If `fn` throws, everything it did is rolled back and the error rethrown.
+ */
+export async function withTransaction<T>(pool: Pool, fn: (client: PoolClient) => Promise<T>): Promise<T> {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await fn(client);
+    await client.query("COMMIT");
+    client.release();
+    return result;
+  } catch (err) {
+    try {
+      await client.query("ROLLBACK");
+      client.release();
+    } catch (rollbackErr) {
+      // The connection itself is broken. Passing an error to release() makes
+      // the pool destroy this client instead of handing it to the next request
+      // in an unknown state (possibly still inside a transaction).
+      client.release(rollbackErr as Error);
+    }
+    throw err;
+  }
+}
 
 // TLS settings that node-postgres also reads from the URL's query string.
 const URL_SSL_PARAMS = ["ssl", "sslmode", "sslcert", "sslkey", "sslrootcert"];
