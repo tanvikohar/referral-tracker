@@ -9,7 +9,8 @@
     "start": "node dist/server.js",
     "typecheck": "tsc",
     "migrate": "tsx src/migrate.ts",
-    "seed": "tsx src/seed.ts"
+    "seed": "tsx src/seed.ts",
+    "simulate": "tsx scripts/simulate.ts"
   },
   "keywords": [],
   "author": "",
