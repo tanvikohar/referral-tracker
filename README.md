@@ -2,6 +2,8 @@
 
 Tells a clinic's front desk which specialist referrals need a follow-up **today**, instead of rechecking every open referral every 2-3 weeks.
 
+**[Try the live demo](https://referral-tracker-241x.onrender.com/)** (if nobody has used it for a while, it takes about a minute to wake up)
+
 ![The Today screen: counts, referrals grouped by office, and one opened to log what happened](docs/today.png)
 
 Every patient and office in this project is made up.
