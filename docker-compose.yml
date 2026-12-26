@@ -1,0 +1,41 @@
+# Runs the whole system with one command:  docker compose up --build
+# The API is then on http://localhost:3000 (change with API_PORT=4000).
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: tracker
+      # Fine for a local demo. A real deployment reads this from a secret store.
+      POSTGRES_PASSWORD: tracker
+      POSTGRES_DB: referral_tracker
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Migrations are applied by the api container on every start
+      # (server/src/migrate.ts), so new ones run even on an existing volume.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tracker -d referral_tracker"]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+    # No ports published: only the api container can reach the database.
+
+  api:
+    build: .
+    environment:
+      # "db" is the service name above; compose gives each service a DNS name.
+      DATABASE_URL: postgres://tracker:tracker@db:5432/referral_tracker
+      # The image sets NODE_ENV=production, which defaults to TLS. This local
+      # Postgres container has no TLS, and traffic never leaves Docker's network.
+      DATABASE_SSL: disable
+      PORT: "3000"
+    ports:
+      - "${API_PORT:-3000}:3000"
+    depends_on:
+      db:
+        # Wait until Postgres is actually accepting connections, not merely
+        # until its container has started.
+        condition: service_healthy
+
+volumes:
+  pgdata:

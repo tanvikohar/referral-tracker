@@ -1,0 +1,11 @@
+# Keep the build context small and free of local or secret files.
+**/node_modules
+**/dist
+**/coverage
+**/*.log
+**/.env*
+.git
+.github
+scripts
+server/tests
+CLAUDE.md
