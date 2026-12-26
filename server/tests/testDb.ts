@@ -42,3 +42,8 @@ export async function ensureTestDatabase(url: string): Promise<void> {
 export async function wipeSchema(pool: Pool): Promise<void> {
   await pool.query("DROP SCHEMA public CASCADE; CREATE SCHEMA public;");
 }
+
+/** Empties the tables between tests. TRUNCATE doesn't fire the append-only row trigger. */
+export async function truncateAll(pool: Pool): Promise<void> {
+  await pool.query("TRUNCATE referral_events, referrals, offices RESTART IDENTITY");
+}

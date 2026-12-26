@@ -51,8 +51,7 @@ describe("runMigrations", () => {
     const files = readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith(".sql")).sort();
     expect(result).toEqual({ applied: files, alreadyApplied: [] });
     expect(await recorded()).toEqual(files);
-    // Step 3 adds the first real migration; list its tables here then.
-    expect(await tables()).toEqual(["schema_migrations"]);
+    expect(await tables()).toEqual(["offices", "referral_events", "referrals", "schema_migrations"]);
   });
 
   it("does nothing the second time (safe to run on every deploy)", async () => {

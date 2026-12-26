@@ -12,6 +12,8 @@ These override the sections below where they differ.
 4. **`no_answer`** comes back on the next day specialist offices are open, Monday to Friday. A Friday or Saturday `no_answer` comes back on Monday.
 5. **Missing reports:** look for the report 14 days after the specialist appointment (it usually arrives in about 1 week), then every 14 days until it arrives. If the patient has a visit at our clinic coming up, chase the report 7 days before that visit when that is sooner. This adds `clinic_visit_on` (a date, may be empty) to `referrals`, and `no_change` is now allowed on `booked`.
 
+6. **Decided in step 3:** every referral to a family doctor's office is report-only, so it starts `closed`. A `created` event starts each history. The waiting view shows every open referral, including those due today.
+
 Details for 5:
 - Never chase before the day after the specialist appointment. Ignore a clinic visit that is on or before the specialist appointment, or already past.
 - If the visit is 7 days away or less and the report is still missing, check again the next working day.

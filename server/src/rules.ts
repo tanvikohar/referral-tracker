@@ -137,6 +137,25 @@ function planReportCheck(referral: ReferralFacts, appointmentOn: CalendarDate, t
   return { nextCheckOn: beforeVisit, reason: `Get the specialist's report before the patient's visit on ${visitOn}` };
 }
 
+/** A new referral. Report-only faxes to family doctors start closed: no reply is expected. */
+export function startReferral(
+  input: { isUrgent: boolean; sentOn: CalendarDate; clinicVisitOn: CalendarDate | null; isReportOnly: boolean },
+  today: CalendarDate,
+): ReferralState {
+  const facts: ReferralFacts = {
+    status: input.isReportOnly ? "closed" : "awaiting_confirmation",
+    isUrgent: input.isUrgent,
+    sentOn: input.sentOn,
+    waitlistToldOn: null,
+    waitlistMinMonths: null,
+    waitlistMaxMonths: null,
+    appointmentOn: null,
+    clinicVisitOn: input.clinicVisitOn,
+  };
+  const { nextCheckOn, reason } = planNextCheck(facts, today);
+  return { ...facts, nextCheckOn, nextCheckReason: reason };
+}
+
 export type ReferralEvent =
   | { type: "fax_received" }
   | { type: "waitlist_given"; minMonths: number; maxMonths: number }
