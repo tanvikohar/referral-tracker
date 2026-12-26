@@ -14,6 +14,8 @@ These override the sections below where they differ.
 
 6. **Decided in step 3:** every referral to a family doctor's office is report-only, so it starts `closed`. A `created` event starts each history. The waiting view shows every open referral, including those due today.
 7. **Past appointments:** `appointment_booked` accepts a date that has already passed, because the office may only have told the patient. It can't be before the day the fax was sent. (Changed after step 6: the simulation showed patients are often seen before we know.)
+8. **Demo mode is the one exception to the append-only history.** With `DEMO_MODE=true`, everything is deleted and the made-up data reloaded at startup and every 24 hours. It is never on by default.
+9. **Hosting:** the app runs on Render and its database on Neon (PostgreSQL 18), because Render allows one free database and it expires after 30 days. CI tests PostgreSQL 16 and 18.
 
 Details for 5:
 - Never chase before the day after the specialist appointment. Ignore a clinic visit that is on or before the specialist appointment, or already past.

@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Built from the repo root, so a later step can add web/ to the same image.
+# Built from the repo root, because the image holds both server/ and web/.
 
 # ---- Stage 1: compile TypeScript (needs dev dependencies like tsc) ----
 FROM node:24-alpine AS build
@@ -14,7 +14,16 @@ COPY server/tsconfig.json server/tsconfig.build.json ./
 COPY server/src ./src
 RUN npm run build
 
-# ---- Stage 2: the image that actually runs ----
+# ---- Stage 2: build the React app into plain HTML, CSS and JavaScript ----
+FROM node:24-alpine AS web
+WORKDIR /web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+COPY web/index.html web/vite.config.ts web/tsconfig.json ./
+COPY web/src ./src
+RUN npm run build
+
+# ---- Stage 3: the image that actually runs ----
 # Starts fresh: no TypeScript compiler, no test tools, no source files.
 # Smaller image, and less code an attacker could use.
 FROM node:24-alpine
@@ -27,6 +36,9 @@ RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=build /app/dist ./dist
 # The migration runner reads these at startup (see CMD).
 COPY server/migrations ./migrations
+# Express serves this folder, so the page and the API share one address.
+COPY --from=web /web/dist ./web
+ENV WEB_DIR=/app/web
 
 # Don't run as root: if the app is ever compromised, the attacker gets an
 # unprivileged user inside the container, not root.

@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   test:
-    name: Tests (Node ${{ matrix.node }})
+    name: Tests (Node ${{ matrix.node }}, Postgres ${{ matrix.postgres }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -28,11 +28,13 @@ jobs:
       matrix:
         # 20: what development uses locally. 24: current LTS, used by the Docker image.
         node: [20, 24]
+        # 16: local development and docker compose. 18: the live database on Neon.
+        postgres: [16, 18]
 
-    # A real Postgres 16 next to the job, like the local Homebrew one.
+    # A real Postgres next to the job.
     services:
       postgres:
-        image: postgres:16
+        image: postgres:${{ matrix.postgres }}
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -108,9 +110,6 @@ jobs:
       # --wait blocks until both containers report healthy (or fails).
       - name: Build and start the stack
         run: docker compose up --build --detach --wait
-
-      - name: Load the made-up data
-        run: docker compose exec -T api node dist/seed.js
 
       - name: Smoke test the running API
         run: ./scripts/smoke-test.sh http://localhost:3000
