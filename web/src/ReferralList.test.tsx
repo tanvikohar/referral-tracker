@@ -90,3 +90,8 @@ it("shows an error with a way to try again", async () => {
   await user.click(screen.getByRole("button", { name: "Try again" }));
   await waitFor(() => expect(names()).toEqual(["Umber Testerly"]));
 });
+
+it.each(["Today", "Waiting", "Closed", "Add referral"])("warns against real patients on %s", async (screenName) => {
+  await show(screenName);
+  expect(screen.getByText(/Do not enter real patients/)).toBeVisible();
+});

@@ -26,6 +26,10 @@ export interface Config {
   databaseUrl: string;
   databaseSsl: DatabaseSsl;
   databasePoolSize: number;
+  /** Folder with the built React app. Unset in development, where Vite serves it. */
+  webDir?: string;
+  /** Replace all data with the made-up data at startup and every 24 hours. */
+  demoMode: boolean;
 }
 
 // Env vars are always strings, so numbers are parsed and range-checked here.
@@ -39,6 +43,9 @@ const envSchema = z.object({
   DATABASE_SSL: z.enum(SSL_MODES).optional(),
   DATABASE_CA_CERT: z.string().min(1).optional(),
   DATABASE_POOL_SIZE: z.coerce.number().int().min(1).max(100).default(10),
+  WEB_DIR: z.string().optional(),
+  // Only the exact words, so a typo stops the app instead of quietly wiping data or not.
+  DEMO_MODE: z.enum(["true", "false"]).default("false"),
 });
 
 export class ConfigError extends Error {}
@@ -73,5 +80,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       caCert: e.DATABASE_CA_CERT,
     },
     databasePoolSize: e.DATABASE_POOL_SIZE,
+    webDir: e.WEB_DIR,
+    demoMode: e.DEMO_MODE === "true",
   };
 }

@@ -11,6 +11,8 @@ describe("loadConfig", () => {
       databaseUrl: URL_WITH_PASSWORD,
       databaseSsl: { mode: "disable", caCert: undefined },
       databasePoolSize: 10,
+      webDir: undefined,
+      demoMode: false,
     });
   });
 
@@ -44,7 +46,13 @@ describe("loadConfig", () => {
     expect(config.databaseSsl.mode).toBe("require");
   });
 
+  it("turns demo mode on only for the exact word true", () => {
+    expect(loadConfig({ DATABASE_URL: URL_WITH_PASSWORD, DEMO_MODE: "true" }).demoMode).toBe(true);
+    expect(loadConfig({ DATABASE_URL: URL_WITH_PASSWORD, DEMO_MODE: "false" }).demoMode).toBe(false);
+  });
+
   it.each([
+    ["DEMO_MODE=1", { DATABASE_URL: URL_WITH_PASSWORD, DEMO_MODE: "1" }, "DEMO_MODE"],
     ["missing DATABASE_URL", {}, "DATABASE_URL"],
     ["non-Postgres DATABASE_URL", { DATABASE_URL: "mysql://x@y/z" }, "DATABASE_URL"],
     ["PORT that isn't a number", { DATABASE_URL: URL_WITH_PASSWORD, PORT: "abc" }, "PORT"],

@@ -9,7 +9,7 @@ let today: string;
 let retina: number;
 let cornea: number;
 let family: number;
-const api = () => request(createApp(pool, () => today));
+const api = () => request(createApp(pool, { today: () => today }));
 
 beforeAll(() => { pool = createPool(TEST_DATABASE_URL); });
 afterAll(() => pool.end());

@@ -38,3 +38,4 @@ select { font: inherit; padding: 5px 8px; border: 1px solid #aab3c0; border-radi
 [aria-invalid="true"] { border-color: #b3261e; }
 .add small { display: block; color: #55606e; }
 .add small.error { color: #b3261e; }
+.banner { margin: 0 0 16px; padding: 8px 12px; border-radius: 6px; background: #fff3cd; border: 1px solid #d9b84a; }

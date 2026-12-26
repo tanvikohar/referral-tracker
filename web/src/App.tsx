@@ -16,6 +16,7 @@ export function App() {
 
   return (
     <main>
+      <p className="banner"><strong>Demo with made-up data.</strong> Do not enter real patients.</p>
       <nav aria-label="Screens">
         {(Object.keys(SCREENS) as Screen[]).map((s) => (
           <button

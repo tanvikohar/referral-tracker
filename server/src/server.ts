@@ -1,18 +1,23 @@
 import { createApp } from "./app";
 import { ConfigError, loadConfig } from "./config";
 import { createPool } from "./db";
+import { startDemo } from "./demo";
+import { todayInEdmonton } from "./today";
 
-function start() {
+async function start() {
   const config = loadConfig();
   const pool = createPool(config.databaseUrl, { max: config.databasePoolSize, ssl: config.databaseSsl });
+
+  // Before listening, so nobody sees an empty list.
+  const stopDemo = config.demoMode ? await startDemo(pool, todayInEdmonton) : () => {};
 
   // HOST defaults to 0.0.0.0 (all network interfaces). Inside a container,
   // "localhost" would only accept connections from the container itself,
   // so the hosting platform's router couldn't reach the app.
-  const server = createApp(pool).listen(config.port, config.host, () => {
+  const server = createApp(pool, { webDir: config.webDir }).listen(config.port, config.host, () => {
     console.log(
       `referral-tracker listening on ${config.host}:${config.port} ` +
-        `(NODE_ENV=${config.nodeEnv}, database TLS: ${config.databaseSsl.mode})`,
+        `(NODE_ENV=${config.nodeEnv}, database TLS: ${config.databaseSsl.mode}, demo mode: ${config.demoMode})`,
     );
   });
 
@@ -23,6 +28,7 @@ function start() {
     if (shuttingDown) return;
     shuttingDown = true;
     console.log(`${signal} received, shutting down`);
+    stopDemo();
 
     // Exit on our own terms before the platform's SIGKILL, even if a
     // connection refuses to close. unref() so this timer alone doesn't keep
@@ -40,9 +46,7 @@ function start() {
   process.on("SIGTERM", () => shutdown("SIGTERM"));
 }
 
-try {
-  start();
-} catch (err) {
+start().catch((err) => {
   console.error(err instanceof ConfigError ? err.message : err);
   process.exit(1);
-}
+});
