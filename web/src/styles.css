@@ -1,0 +1,28 @@
+/* Plain on purpose: this will be redesigned later. */
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #1c2430; background: #f5f6f8; }
+main { max-width: 760px; margin: 0 auto; padding: 16px; }
+h1 { margin: 0; }
+h2 { font-size: 1.1rem; margin: 24px 0 8px; }
+h2 a { font-weight: normal; margin-left: 8px; }
+h3 { font-size: 0.95rem; margin: 16px 0 4px; }
+ul { list-style: none; padding: 0; margin: 0; }
+button, input { font: inherit; }
+button { padding: 6px 12px; border: 1px solid #aab3c0; border-radius: 6px; background: #fff; color: inherit; cursor: pointer; }
+button:disabled { opacity: 0.5; cursor: default; }
+input { padding: 5px 8px; border: 1px solid #aab3c0; border-radius: 6px; max-width: 100%; }
+
+.counts { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.counts strong { font-size: 1.5rem; }
+.referrals li { background: #fff; border: 1px solid #d8dde4; border-radius: 8px; margin-bottom: 8px; }
+.row { display: flex; flex-direction: column; width: 100%; padding: 12px; border: 0; background: none; text-align: left; }
+.row small { color: #55606e; }
+.urgent { background: #b3261e; color: #fff; border-radius: 4px; padding: 1px 6px; margin-right: 6px; font-size: 0.8rem; }
+.panel { padding: 0 12px 12px; margin: 0; border-top: 1px solid #d8dde4; }
+.events, form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+form p { margin: 0; }
+.panel ol { margin: 0; padding-left: 20px; }
+.panel ol li { background: none; border: 0; margin: 0; }
+pre { white-space: pre-wrap; background: #f5f6f8; padding: 8px; border-radius: 6px; margin: 0; }
+.notice:not(:empty) { background: #e3efe5; padding: 8px 12px; border-radius: 6px; }
+.error { color: #b3261e; }
