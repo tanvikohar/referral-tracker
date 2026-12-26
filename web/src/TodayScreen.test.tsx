@@ -174,11 +174,11 @@ describe("logging an event", () => {
 
   it("shows the API's reason when it refuses, and keeps what was typed", async () => {
     const user = await openBlake();
-    answerPost = () => apiError(422, "The appointment date must be today or later");
+    answerPost = () => apiError(422, "The appointment can't be before the fax was sent (2026-05-27)");
     await user.click(button("Appointment booked"));
     await user.type(screen.getByLabelText("Appointment date"), "2026-01-01");
     await user.click(button("Save"));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Not saved: The appointment date must be today or later");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Not saved: The appointment can't be before the fax was sent");
     expect(screen.getByLabelText("Appointment date")).toHaveValue("2026-01-01");
   });
 

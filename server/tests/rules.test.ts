@@ -38,7 +38,7 @@ describe("planNextCheck: each status", () => {
   it.each<PlanCase>([
     ["awaiting: sent date + 14", awaiting, TODAY, "2026-06-24"],
     ["awaiting: counts from the sent date, not today", awaiting, "2026-06-18", "2026-06-24"],
-    ["awaiting, urgent: sent date + 3", urgent(awaiting), TODAY, "2026-06-13"],
+    ["awaiting, urgent: sent date + 3", urgent({ ...awaiting, sentOn: "2026-06-09" }), "2026-06-09", "2026-06-12"],
     ["awaiting, sent long ago: already due", { ...awaiting, sentOn: "2026-05-01" }, TODAY, "2026-05-15"],
     ["confirmed: today + 30", confirmed, TODAY, "2026-07-10"],
     ["confirmed, urgent: today + 7", urgent(confirmed), TODAY, "2026-06-17"],
@@ -60,24 +60,28 @@ describe("planNextCheck: waitlist", () => {
   ])("%s", check);
 });
 
-describe("planNextCheck: Sundays", () => {
+describe("planNextCheck: weekends", () => {
   it.each<PlanCase>([
     ["routine: Sunday moves to Monday", { ...awaiting, sentOn: "2026-06-07" }, "2026-06-07", "2026-06-22"],
     ["routine: Saturday stays", { ...awaiting, sentOn: "2026-06-06" }, "2026-06-06", "2026-06-20"],
     ["routine waitlist: Sunday moves to Monday", waitlisted(TODAY, 9), TODAY, "2026-10-26"],
-    ["urgent: Sunday moves back to Saturday", urgent({ ...awaiting, sentOn: "2026-06-11" }), "2026-06-11", "2026-06-13"],
-    ["urgent, entered Friday: still Saturday", urgent({ ...awaiting, sentOn: "2026-06-11" }), "2026-06-12", "2026-06-13"],
-    ["urgent, and Saturday is today: Monday", urgent({ ...awaiting, sentOn: "2026-06-11" }), "2026-06-13", "2026-06-15"],
+    ["urgent: Saturday moves back to Friday", urgent(awaiting), TODAY, "2026-06-12"],
+    ["urgent: Sunday moves back to Friday", urgent({ ...awaiting, sentOn: "2026-06-11" }), "2026-06-11", "2026-06-12"],
+    ["urgent Saturday, and Friday is today: Monday", urgent(awaiting), "2026-06-12", "2026-06-15"],
+    ["urgent Sunday, and Friday is today: Monday", urgent({ ...awaiting, sentOn: "2026-06-11" }), "2026-06-12", "2026-06-15"],
+    ["urgent Sunday, and Friday is past: Monday", urgent({ ...awaiting, sentOn: "2026-06-11" }), "2026-06-13", "2026-06-15"],
   ])("%s", check);
 });
 
 describe("planNextCheck: booked", () => {
   it.each<PlanCase>([
     ["appointment + 14", booked("2026-06-20"), TODAY, "2026-07-04"],
-    ["urgent is the same", urgent(booked("2026-06-20")), TODAY, "2026-07-04"],
+    ["urgent is the same", urgent(booked("2026-06-17")), TODAY, "2026-07-01"],
+    ["seen 3 weeks ago, only just learned: 14 days from today", booked("2026-05-20"), TODAY, "2026-06-24"],
+    ["seen 4 days ago, only just learned: appointment + 14", booked("2026-06-06"), TODAY, "2026-06-20"],
     ["day 14 and no report: 14 more days", booked("2026-06-20"), "2026-07-04", "2026-07-18"],
     ["Sunday: routine moves to Monday", booked("2026-06-21"), TODAY, "2026-07-06"],
-    ["Sunday: urgent moves to Saturday", urgent(booked("2026-06-21")), TODAY, "2026-07-04"],
+    ["Sunday: urgent moves to Friday", urgent(booked("2026-06-21")), TODAY, "2026-07-03"],
     ["visit: 7 days before it, when sooner", booked("2026-06-20", "2026-07-01"), TODAY, "2026-06-24"],
     ["visit far away: the 2-week rule wins", booked("2026-06-20", "2026-09-01"), TODAY, "2026-07-04"],
     ["visit soon after: the day after the appointment", booked("2026-06-18", "2026-06-23"), TODAY, "2026-06-19"],
@@ -96,7 +100,7 @@ it("gives a reason for every open status, and names the visit date", () => {
   expect(planNextCheck(booked("2026-06-20", "2026-07-01"), TODAY).reason).toContain("2026-07-01");
 });
 
-it("on every day for two years: never a Sunday, and urgent stays within its limit", () => {
+it("on every day for two years: never a Sunday, urgent never a weekend and always within its limit", () => {
   for (let i = 0; i < 730; i++) {
     const today = addDays("2027-01-01", i);
     const cases: Array<[ReferralFacts, number]> = [
@@ -108,7 +112,7 @@ it("on every day for two years: never a Sunday, and urgent stays within its limi
     for (const [referral, limit] of cases) {
       expect(dayOfWeek(planNextCheck(referral, today).nextCheckOn!)).not.toBe(0);
       const next = planNextCheck(urgent(referral), today).nextCheckOn!;
-      expect(dayOfWeek(next)).not.toBe(0);
+      expect([0, 6]).not.toContain(dayOfWeek(next));
       expect(daysBetween(today, next)).toBeGreaterThan(0);
       expect(daysBetween(today, next)).toBeLessThanOrEqual(limit);
     }
@@ -205,8 +209,9 @@ describe("applyEvent: no_answer comes back the next working day", () => {
 
 describe("applyEvent: bad input", () => {
   it.each<[string, ReferralEvent, string]>([
-    ["appointment yesterday", { type: "appointment_booked", appointmentOn: "2026-06-09" }, "appointment_in_past"],
-    ["appointment today", { type: "appointment_booked", appointmentOn: TODAY }, "accepted"],
+    ["appointment before the fax was sent", { type: "appointment_booked", appointmentOn: "2026-05-31" }, "appointment_before_fax"],
+    ["appointment on the day it was sent", { type: "appointment_booked", appointmentOn: "2026-06-01" }, "accepted"],
+    ["appointment yesterday", { type: "appointment_booked", appointmentOn: "2026-06-09" }, "accepted"],
     ["0 months", { type: "waitlist_given", minMonths: 0, maxMonths: 3 }, "invalid_waitlist"],
     ["min above max", { type: "waitlist_given", minMonths: 4, maxMonths: 3 }, "invalid_waitlist"],
     ["37 months", { type: "waitlist_given", minMonths: 1, maxMonths: 37 }, "invalid_waitlist"],
@@ -215,7 +220,7 @@ describe("applyEvent: bad input", () => {
     ["min equals max", { type: "waitlist_given", minMonths: 3, maxMonths: 3 }, "accepted"],
     ["cancelled with a blank reason", { type: "cancelled", reason: "  " }, "reason_required"],
   ])("%s", (_label, event, expected) => {
-    expect(codeOf(OPEN.confirmed, event)).toBe(expected);
+    expect(codeOf({ ...OPEN.confirmed, sentOn: "2026-06-01" }, event)).toBe(expected);
   });
 });
 

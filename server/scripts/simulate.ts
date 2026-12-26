@@ -38,7 +38,7 @@ export const ASSUMPTIONS = [
   "- Every report arrives, nobody cancels, and no patient has a visit booked at our clinic.",
   "How checks work:",
   "- 2 faxes go out each weekday. Each referral is followed until its report arrives.",
-  "- Offices are closed on weekends, so a check that falls on a Saturday is made on Monday. Holidays are ignored.",
+  "- Offices are closed on weekends, so a routine check that falls on a Saturday is made on Monday. Holidays are ignored.",
   "- The fixed schedules check every open referral on one day, a Monday, every 14 or 21 days.",
   "- Every referral checked counts as 1, whether it needs a phone call or only a look.",
 ];
@@ -196,10 +196,8 @@ export function follow(patient: Patient, schedule: Schedule): Outcome {
         outcome.daysToLearnDate = daysBetween(dateSetOn!, day);
         log({ type: "appointment_booked", appointmentOn: appointmentOn! });
       } else {
-        // Already seen. The app has no way to log a past appointment, so it
-        // stays on the waitlist until the report arrives.
-        outcome.learnedTooLate = true;
-        log(referral.status === "awaiting_confirmation" ? { type: "fax_received" } : { type: "no_change" });
+        outcome.learnedTooLate = true; // already seen
+        log({ type: "appointment_booked", appointmentOn: appointmentOn! });
       }
     } else if (patient.dateStraightAway) {
       log(referral.status === "awaiting_confirmation" ? { type: "fax_received" } : { type: "no_change" });

@@ -45,14 +45,16 @@ const SUNDAY = 0;
 const SATURDAY = 6;
 
 /**
- * The clinic is closed only on Sunday. A routine check moves on to Monday. An
- * urgent one moves back to Saturday, but only if that is after `after`
- * (normally today). Otherwise it moves to Monday too.
+ * The clinic is closed only on Sunday, so a routine check on a Sunday moves on
+ * to Monday. Specialist offices are closed all weekend, and an urgent check
+ * can't wait for them, so it moves back to Friday. If Friday is not after
+ * `after` (normally today), it moves to Monday instead.
  */
-function moveOffSunday(date: CalendarDate, isUrgent: boolean, after: CalendarDate): CalendarDate {
-  if (dayOfWeek(date) !== SUNDAY) return date;
-  const saturday = addDays(date, -1);
-  return isUrgent && saturday > after ? saturday : addDays(date, 1);
+function moveOffWeekend(date: CalendarDate, isUrgent: boolean, after: CalendarDate): CalendarDate {
+  const day = dayOfWeek(date);
+  if (day !== SUNDAY && !(isUrgent && day === SATURDAY)) return date;
+  const friday = addDays(date, day === SUNDAY ? -2 : -1);
+  return isUrgent && friday > after ? friday : addDays(friday, 3);
 }
 
 /** The next day specialist offices are open: Monday to Friday. */
@@ -76,13 +78,13 @@ export function planNextCheck(referral: ReferralFacts, today: CalendarDate): Nex
   switch (status) {
     case "awaiting_confirmation":
       return {
-        nextCheckOn: moveOffSunday(addDays(referral.sentOn, CONFIRMATION_DAYS[speed]), isUrgent, today),
+        nextCheckOn: moveOffWeekend(addDays(referral.sentOn, CONFIRMATION_DAYS[speed]), isUrgent, today),
         reason: "Check that the office received the fax",
       };
 
     case "confirmed":
       return {
-        nextCheckOn: moveOffSunday(addDays(today, CONFIRMED_DAYS[speed]), isUrgent, today),
+        nextCheckOn: moveOffWeekend(addDays(today, CONFIRMED_DAYS[speed]), isUrgent, today),
         reason: "Fax received, no date yet: ask about an appointment",
       };
 
@@ -95,7 +97,7 @@ export function planNextCheck(referral: ReferralFacts, today: CalendarDate): Nex
       let days = left > WAITLIST_HALVING_ABOVE_DAYS ? Math.round(left / 2) : WAITLIST_DAYS;
       if (isUrgent) days = Math.min(days, WAITLIST_URGENT_MAX_DAYS);
       return {
-        nextCheckOn: moveOffSunday(addDays(today, days), isUrgent, today),
+        nextCheckOn: moveOffWeekend(addDays(today, days), isUrgent, today),
         reason: "On the waitlist: ask if there is an appointment date",
       };
     }
@@ -116,7 +118,7 @@ function planReportCheck(referral: ReferralFacts, appointmentOn: CalendarDate, t
   // First check 14 days after the appointment; once that has passed, every 14 days.
   const firstCheck = addDays(appointmentOn, REPORT_DAYS);
   const regular: NextCheck = {
-    nextCheckOn: moveOffSunday(
+    nextCheckOn: moveOffWeekend(
       firstCheck > today ? firstCheck : addDays(today, REPORT_DAYS),
       referral.isUrgent,
       after,
@@ -131,7 +133,7 @@ function planReportCheck(referral: ReferralFacts, appointmentOn: CalendarDate, t
   const dayAfter = addDays(appointmentOn, 1);
   const chaseOn = weekBefore > dayAfter ? weekBefore : dayAfter;
   const beforeVisit =
-    chaseOn > today ? moveOffSunday(chaseOn, referral.isUrgent, after) : nextWorkingDay(today);
+    chaseOn > today ? moveOffWeekend(chaseOn, referral.isUrgent, after) : nextWorkingDay(today);
 
   if (beforeVisit >= regular.nextCheckOn!) return regular;
   return { nextCheckOn: beforeVisit, reason: `Get the specialist's report before the patient's visit on ${visitOn}` };
@@ -210,8 +212,10 @@ export function applyEvent(referral: ReferralState, event: ReferralEvent, today:
     }
 
     case "appointment_booked":
-      if (event.appointmentOn < today) {
-        return refuse("appointment_in_past", "The appointment date must be today or later");
+      // It may be in the past: offices often tell the patient, not us. Before the
+      // fax was sent is more likely a typo, such as last year's date in January.
+      if (event.appointmentOn < referral.sentOn) {
+        return refuse("appointment_before_fax", `The appointment can't be before the fax was sent (${referral.sentOn})`);
       }
       return replan({ status: "booked", appointmentOn: event.appointmentOn, ...noWaitlist });
 

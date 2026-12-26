@@ -97,6 +97,13 @@ describe("POST /api/referrals/:id/events", () => {
     );
   });
 
+  it("accepts an appointment that already happened", async () => {
+    const { id } = await create({ sentOn: "2026-05-27" });
+    const res = await log(id, { version: 1, type: "appointment_booked", appointmentOn: "2026-06-06" });
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({ status: "booked", appointmentOn: "2026-06-06", nextCheckOn: "2026-06-20" });
+  });
+
   it("keeps the first sent date in the history when resent", async () => {
     const { id } = await create({ sentOn: "2026-05-27" });
     const { body } = await log(id, { version: 1, type: "resent" });
@@ -116,7 +123,7 @@ describe("POST /api/referrals/:id/events", () => {
     ["no version", { type: "no_answer" }, 400],
     ["unknown type", { version: 1, type: "teleported" }, 400],
     ["missing date", { version: 1, type: "appointment_booked" }, 400],
-    ["past appointment", { version: 1, type: "appointment_booked", appointmentOn: "2026-06-09" }, 422],
+    ["appointment before the fax", { version: 1, type: "appointment_booked", appointmentOn: "2026-06-09" }, 422],
     ["too many months", { version: 1, type: "waitlist_given", minMonths: 1, maxMonths: 37 }, 422],
     ["old version", { version: 0, type: "no_answer" }, 409],
   ])("refuses %s and saves nothing", async (_label, body, status) => {

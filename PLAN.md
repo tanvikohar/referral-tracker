@@ -8,11 +8,12 @@ These override the sections below where they differ.
 
 1. **Cancelled referrals:** a new event, `cancelled` (with a reason), moves any open referral to `closed`.
 2. **`fax_received`** is allowed only from `awaiting_confirmation`. Otherwise it is refused with 422.
-3. **The clinic is open on Saturday.** Only Sunday is a closed day. A routine check on a Sunday moves to Monday. An urgent check on a Sunday moves back to Saturday, unless that is today or earlier; then Monday is fine, even if it is a day over the urgent limit.
+3. **The clinic is open on Saturday.** Only Sunday is a closed day. A routine check on a Sunday moves to Monday. An urgent check on a Saturday or Sunday moves back to Friday, because specialist offices are closed all weekend, unless that is today or earlier; then Monday is fine, even if it is over the urgent limit.
 4. **`no_answer`** comes back on the next day specialist offices are open, Monday to Friday. A Friday or Saturday `no_answer` comes back on Monday.
 5. **Missing reports:** look for the report 14 days after the specialist appointment (it usually arrives in about 1 week), then every 14 days until it arrives. If the patient has a visit at our clinic coming up, chase the report 7 days before that visit when that is sooner. This adds `clinic_visit_on` (a date, may be empty) to `referrals`, and `no_change` is now allowed on `booked`.
 
 6. **Decided in step 3:** every referral to a family doctor's office is report-only, so it starts `closed`. A `created` event starts each history. The waiting view shows every open referral, including those due today.
+7. **Past appointments:** `appointment_booked` accepts a date that has already passed, because the office may only have told the patient. It can't be before the day the fax was sent. (Changed after step 6: the simulation showed patients are often seen before we know.)
 
 Details for 5:
 - Never chase before the day after the specialist appointment. Ignore a clinic visit that is on or before the specialist appointment, or already past.
