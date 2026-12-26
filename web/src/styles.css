@@ -26,3 +26,15 @@ form p { margin: 0; }
 pre { white-space: pre-wrap; background: #f5f6f8; padding: 8px; border-radius: 6px; margin: 0; }
 .notice:not(:empty) { background: #e3efe5; padding: 8px 12px; border-radius: 6px; }
 .error { color: #b3261e; }
+
+nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+nav button[aria-current] { background: #1c2430; color: #fff; }
+.search { display: block; margin: 12px 0; }
+.add { flex-direction: column; align-items: stretch; max-width: 420px; gap: 14px; }
+.add label { display: block; }
+.add input:not([type="checkbox"]), .add select { display: block; width: 100%; }
+.add button { align-self: flex-start; }
+select { font: inherit; padding: 5px 8px; border: 1px solid #aab3c0; border-radius: 6px; background: #fff; }
+[aria-invalid="true"] { border-color: #b3261e; }
+.add small { display: block; color: #55606e; }
+.add small.error { color: #b3261e; }
