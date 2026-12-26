@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, getReferral, logEvent, NewEvent } from "./api";
 import { EventButtons } from "./EventButtons";
-import { EVENT_LABELS, formatDate } from "./labels";
+import { EVENT_LABELS, formatDate, savedMessage } from "./labels";
 
 /** The open part of a row: history, note and the buttons to log what happened. */
 export function ReferralPanel({ id, onNotice }: { id: number; onNotice: (message: string | null) => void }) {
@@ -17,11 +17,7 @@ export function ReferralPanel({ id, onNotice }: { id: number; onNotice: (message
     mutationFn: ({ version, event }: { version: number; event: NewEvent }) => logEvent(id, version, event),
     onMutate: () => onNotice(null),
     onSuccess: (updated) => {
-      onNotice(
-        updated.nextCheckOn
-          ? `Saved. ${updated.patientName}: next check ${formatDate(updated.nextCheckOn)}.`
-          : `Saved. ${updated.patientName} is closed.`,
-      );
+      onNotice(savedMessage(updated));
       return reload(); // returning it keeps the buttons disabled until the list is fresh
     },
     onError: (error) => {
@@ -50,13 +46,17 @@ export function ReferralPanel({ id, onNotice }: { id: number; onNotice: (message
     );
   }
 
-  const { version, events, note } = detail.data;
+  const { version, status, events, note } = detail.data;
   const is409 = save.error instanceof ApiError && save.error.status === 409;
   return (
     <div className="panel">
-      <h3>What happened?</h3>
-      {/* A new version means something was logged. Changing the key starts the buttons afresh. */}
-      <EventButtons key={version} disabled={save.isPending} onLog={(event) => log(version, event)} />
+      {status !== "closed" && (
+        <>
+          <h3>What happened?</h3>
+          {/* A new version means something was logged. Changing the key starts the buttons afresh. */}
+          <EventButtons key={version} disabled={save.isPending} onLog={(event) => log(version, event)} />
+        </>
+      )}
       {save.error && !is409 && <p role="alert" className="error">Not saved: {save.error.message}</p>}
 
       <h3>History</h3>

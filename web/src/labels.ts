@@ -1,4 +1,4 @@
-import type { Status } from "./api";
+import type { Referral, Status } from "./api";
 
 export const STATUS_LABELS: Record<Status, string> = {
   awaiting_confirmation: "Awaiting confirmation",
@@ -32,3 +32,6 @@ const dateFormat = new Intl.DateTimeFormat("en-CA", {
 });
 
 export const formatDate = (date: string) => dateFormat.format(new Date(`${date}T00:00:00Z`));
+
+export const savedMessage = ({ patientName, nextCheckOn }: Referral) =>
+  nextCheckOn ? `Saved. ${patientName}: next check ${formatDate(nextCheckOn)}.` : `Saved. ${patientName} is closed.`;

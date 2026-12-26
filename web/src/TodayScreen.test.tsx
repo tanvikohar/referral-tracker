@@ -3,10 +3,10 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Referral, Worklist } from "./api";
-import { TodayScreen } from "./TodayScreen";
+import { App } from "./App";
 
-const retina = { id: 1, name: "Sample Retina", phone: "780-555-0101" };
-const cornea = { id: 2, name: "Example Cornea", phone: "780-555-0102" };
+const retina = { id: 1, name: "Sample Retina", phone: "780-555-0101", isFamilyDoctor: false };
+const cornea = { id: 2, name: "Example Cornea", phone: "780-555-0102", isFamilyDoctor: false };
 const referral = (id: number, patientName: string, more: Partial<Referral> = {}): Referral => ({
   id, patientName, reason: "Floaters", isUrgent: false, status: "awaiting_confirmation",
   nextCheckOn: "2026-06-10", nextCheckReason: "Check that the office received the fax", version: 3, ...more,
@@ -55,7 +55,7 @@ beforeEach(() => {
 
 function show() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={client}><TodayScreen /></QueryClientProvider>);
+  render(<QueryClientProvider client={client}><App /></QueryClientProvider>);
   return userEvent.setup();
 }
 async function openBlake() {
