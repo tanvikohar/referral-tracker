@@ -33,13 +33,15 @@ describe("following one referral, worked out by hand", () => {
 
   it("each lost fax counts, and is measured from when it was last sent", () => {
     const twice: Patient = { ...patient, isUrgent: true, faxes: ["never_arrived", "never_arrived", "confirmed"] };
-    // Sent Monday, noticed Thursday and sent again. Due Sunday, moved to Saturday, but offices are closed until Monday.
-    expect(follow(twice, app).daysToNoticeFax).toEqual([3, 4]);
+    // Sent Monday, noticed Thursday and sent again. Due Sunday, so checked on Friday.
+    expect(follow(twice, app).daysToNoticeFax).toEqual([3, 1]);
   });
 
-  it("an urgent fax sent on Wednesday waits 5 days, because offices are closed on Saturday", () => {
+  it("an urgent fax sent on Wednesday is checked on Friday, but a routine check on a Saturday waits for Monday", () => {
     const wednesday: Patient = { ...patient, sentOn: "2026-01-07", isUrgent: true, faxes: ["not_attached"] };
-    expect(follow(wednesday, app).daysToNoticeFax).toEqual([5]);
+    expect(follow(wednesday, app).daysToNoticeFax).toEqual([2]);
+    const saturday: Patient = { ...patient, sentOn: "2026-01-10", faxes: ["not_attached"] };
+    expect(follow(saturday, app).daysToNoticeFax).toEqual([16]);
   });
 
   it("a waitlisted patient's date is learned at the next check, or too late", () => {
